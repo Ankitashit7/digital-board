@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if is_edit %}Edit Notice{% else %}Add Notice{% endif %} | Digital Notice Board{% endblock %}
+
+{% block content %}
+<div class="card form-card">
+  <div class="section-header" style="margin-bottom: 14px;">
+    <div>
+      <h1 class="section-title">{% if is_edit %}Edit Notice #{{ notice.id }}{% else %}Publish New Notice{% endif %}</h1>
+      <p style="color: var(--muted); font-size: 0.88rem;">
+        Upload notices with category, department targeting, priority, attachment, and automatic expiry schedule.
+      </p>
+    </div>
+    <a href="{% url 'admin_dashboard' %}" class="btn btn-secondary btn-sm">&larr; Back</a>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="alert alert-error" style="margin-bottom: 14px;">
+        <span>{{ form.non_field_errors|striptags }}</span>
+      </div>
+    {% endif %}
+
+    <div class="form-group">
+      <label for="{{ form.title.id_for_label }}">Notice Title</label>
+      {{ form.title }}
+      {% for err in form.title.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+    </div>
+
+    <div class="form-group">
+      <label for="{{ form.description.id_for_label }}">Notice Description / Content</label>
+      {{ form.description }}
+      {% for err in form.description.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="{{ form.category.id_for_label }}">Category</label>
+        {{ form.category }}
+        {% for err in form.category.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+      </div>
+      <div class="form-group">
+        <label for="{{ form.department.id_for_label }}">Target Department</label>
+        {{ form.department }}
+        {% for err in form.department.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="{{ form.priority.id_for_label }}">Priority Level</label>
+        {{ form.priority }}
+        {% for err in form.priority.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+      </div>
+      <div class="form-group">
+        <label for="{{ form.status.id_for_label }}">Publication Status</label>
+        {{ form.status }}
+        {% for err in form.status.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="{{ form.publish_date.id_for_label }}">Publish Date &amp; Time</label>
+        {{ form.publish_date }}
+        {% for err in form.publish_date.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+      </div>
+      <div class="form-group">
+        <label for="{{ form.expiry_date.id_for_label }}">Expiry Date &amp; Time (Optional)</label>
+        {{ form.expiry_date }}
+        <p class="form-help">After expiry, notices are automatically hidden from student boards and live displays.</p>
+        {% for err in form.expiry_date.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="{{ form.attachment.id_for_label }}">Attachment (PDF, Image, or Document)</label>
+      {{ form.attachment }}
+      <p class="form-help">Allowed formats: PDF, PNG, JPG, JPEG, WEBP, DOC, DOCX.</p>
+      {% if is_edit and notice.attachment %}
+        <div style="margin-top: 8px; padding: 10px; background: #f8fafc; border-radius: 8px; font-size: 0.85rem;">
+          Current file: <a href="{{ notice.attachment.url }}" target="_blank">{{ notice.attachment_filename }}</a>
+          <label style="display: inline-flex; align-items: center; gap: 6px; margin-left: 14px; font-weight: 500;">
+            <input type="checkbox" name="clear_attachment" value="1" style="width: auto;" /> Remove attachment
+          </label>
+        </div>
+      {% endif %}
+      {% for err in form.attachment.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+    </div>
+
+    <div class="actions-inline" style="margin-top: 10px;">
+      <button type="submit" class="btn btn-primary">
+        {% if is_edit %}Save Changes{% else %}Save &amp; Publish Notice{% endif %}
+      </button>
+      <a href="{% url 'admin_dashboard' %}" class="btn btn-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

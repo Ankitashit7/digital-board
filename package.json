@@ -1,0 +1,15 @@
+{
+  "name": "digital_notice_board",
+  "version": "1.0.0",
+  "description": "A web-based Digital Notice Board Management System built with **HTML5, CSS3, JavaScript, Python Django, and MySQL**.",
+  "scripts": {
+    "dev": "python manage.py runserver",
+    "migrate": "python manage.py migrate",
+    "seed": "python manage.py seed_demo_data",
+    "test": "python manage.py test"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "private": true
+}

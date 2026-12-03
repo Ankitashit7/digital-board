@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+
+{% block title %}Student Registration | Digital Notice Board{% endblock %}
+
+{% block content %}
+<div class="card form-card" style="max-width: 560px;">
+  <h2 class="section-title" style="margin-bottom: 6px;">Student / Employee Registration</h2>
+  <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 20px;">
+    Register to view department-specific notices, download attachments, and submit feedback.
+  </p>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="alert alert-error" style="margin-bottom: 14px;">
+        <span>{{ form.non_field_errors|striptags }}</span>
+      </div>
+    {% endif %}
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="{{ form.first_name.id_for_label }}">First Name</label>
+        {{ form.first_name }}
+        {% for err in form.first_name.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+      </div>
+      <div class="form-group">
+        <label for="{{ form.last_name.id_for_label }}">Last Name</label>
+        {{ form.last_name }}
+        {% for err in form.last_name.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="{{ form.username.id_for_label }}">Username</label>
+        {{ form.username }}
+        {% for err in form.username.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+      </div>
+      <div class="form-group">
+        <label for="{{ form.roll_no.id_for_label }}">Roll No / Employee ID</label>
+        {{ form.roll_no }}
+        {% for err in form.roll_no.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="{{ form.email.id_for_label }}">Email Address</label>
+        {{ form.email }}
+        {% for err in form.email.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+      </div>
+      <div class="form-group">
+        <label for="{{ form.department.id_for_label }}">Department</label>
+        {{ form.department }}
+        {% for err in form.department.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="{{ form.password1.id_for_label }}">Password</label>
+        {{ form.password1 }}
+        {% for err in form.password1.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+      </div>
+      <div class="form-group">
+        <label for="{{ form.password2.id_for_label }}">Confirm Password</label>
+        {{ form.password2 }}
+        {% for err in form.password2.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary" style="width: 100%;">Create Account</button>
+  </form>
+
+  <p style="margin-top: 16px; font-size: 0.88rem; text-align: center; color: var(--muted);">
+    Already registered? <a href="{% url 'login' %}">Log in here</a>
+  </p>
+</div>
+{% endblock %}

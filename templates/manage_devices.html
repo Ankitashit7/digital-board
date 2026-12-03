@@ -1,0 +1,188 @@
+{% extends 'base.html' %}
+
+{% block title %}Devices & Schedules | Digital Notice Board{% endblock %}
+
+{% block content %}
+<div class="section-header">
+  <div>
+    <h1 class="section-title">Display Devices &amp; Schedules (D3)</h1>
+    <p style="color: var(--muted); font-size: 0.9rem;">
+      Register campus digital display boards, monitor playback status, and assign timed notice slots.
+    </p>
+  </div>
+  <a href="{% url 'admin_dashboard' %}" class="btn btn-secondary btn-sm">&larr; Back to Admin Dashboard</a>
+</div>
+
+<div class="grid-2" style="margin-bottom: 24px; align-items: start;">
+  <div class="card">
+    <h2 class="section-title" style="margin-bottom: 12px;">Register New Display Device</h2>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="form_type" value="device" />
+      <div class="form-group">
+        <label for="{{ device_form.device_name.id_for_label }}">Device Name</label>
+        {{ device_form.device_name }}
+        {% for err in device_form.device_name.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+      </div>
+      <div class="form-group">
+        <label for="{{ device_form.location.id_for_label }}">Campus Location</label>
+        {{ device_form.location }}
+        {% for err in device_form.location.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="{{ device_form.department.id_for_label }}">Department Filter</label>
+          {{ device_form.department }}
+        </div>
+        <div class="form-group">
+          <label for="{{ device_form.screen_status.id_for_label }}">Screen Status</label>
+          {{ device_form.screen_status }}
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="{{ device_form.rotation_seconds.id_for_label }}">Rotation Interval (seconds)</label>
+        {{ device_form.rotation_seconds }}
+      </div>
+      <button type="submit" class="btn btn-primary">Add Display Device</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2 class="section-title" style="margin-bottom: 12px;">Schedule Notice on Display</h2>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="form_type" value="schedule" />
+      <div class="form-row">
+        <div class="form-group">
+          <label for="{{ schedule_form.device.id_for_label }}">Display Device</label>
+          {{ schedule_form.device }}
+        </div>
+        <div class="form-group">
+          <label for="{{ schedule_form.notice.id_for_label }}">Notice</label>
+          {{ schedule_form.notice }}
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="{{ schedule_form.start_time.id_for_label }}">Start Time</label>
+          {{ schedule_form.start_time }}
+        </div>
+        <div class="form-group">
+          <label for="{{ schedule_form.end_time.id_for_label }}">End Time (Optional)</label>
+          {{ schedule_form.end_time }}
+          {% for err in schedule_form.end_time.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="{{ schedule_form.duration_seconds.id_for_label }}">Slide Duration (seconds)</label>
+          {{ schedule_form.duration_seconds }}
+        </div>
+        <div class="form-group">
+          <label for="{{ schedule_form.priority_override.id_for_label }}">Priority Override (Optional)</label>
+          {{ schedule_form.priority_override }}
+        </div>
+      </div>
+      <div class="form-group">
+        <label style="display: inline-flex; align-items: center; gap: 8px;">
+          {{ schedule_form.is_active }} Active Schedule Slot
+        </label>
+      </div>
+      <button type="submit" class="btn btn-primary">Create Display Schedule</button>
+    </form>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom: 24px;">
+  <h2 class="section-title" style="margin-bottom: 12px;">Registered Digital Display Boards</h2>
+  {% if devices %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Device Name</th>
+            <th>Location</th>
+            <th>Department</th>
+            <th>Rotation</th>
+            <th>Playback Count</th>
+            <th>Last Heartbeat</th>
+            <th>Status Control</th>
+            <th>Live Screen</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for dev in devices %}
+            <tr>
+              <td><strong>{{ dev.device_name }}</strong></td>
+              <td>{{ dev.location }}</td>
+              <td>{% if dev.department %}{{ dev.department.department_code }}{% else %}All{% endif %}</td>
+              <td>{{ dev.rotation_seconds }}s</td>
+              <td>{{ dev.playback_count }}</td>
+              <td>{% if dev.last_heartbeat %}{{ dev.last_heartbeat|date:"d M Y H:i" }}{% else %}Never{% endif %}</td>
+              <td>
+                <form method="post" action="{% url 'toggle_device_status' dev.pk %}" class="actions-inline">
+                  {% csrf_token %}
+                  <select name="screen_status" style="width: auto; padding: 5px 8px; font-size: 0.82rem;">
+                    <option value="online" {% if dev.screen_status == 'online' %}selected{% endif %}>Online</option>
+                    <option value="offline" {% if dev.screen_status == 'offline' %}selected{% endif %}>Offline</option>
+                    <option value="maintenance" {% if dev.screen_status == 'maintenance' %}selected{% endif %}>Maintenance</option>
+                  </select>
+                  <button type="submit" class="btn btn-secondary btn-sm">Update</button>
+                </form>
+              </td>
+              <td>
+                <a href="{% url 'display_board_device' dev.pk %}" class="btn btn-primary btn-sm" target="_blank" rel="noopener">Open Display</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">No display boards added yet.</div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2 class="section-title" style="margin-bottom: 12px;">Configured Display Schedules</h2>
+  {% if schedules %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Device</th>
+            <th>Notice</th>
+            <th>Start</th>
+            <th>End</th>
+            <th>Duration</th>
+            <th>Priority</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sched in schedules %}
+            <tr>
+              <td>{{ sched.device.device_name }}</td>
+              <td>{{ sched.notice.title }}</td>
+              <td>{{ sched.start_time|date:"d M Y H:i" }}</td>
+              <td>{% if sched.end_time %}{{ sched.end_time|date:"d M Y H:i" }}{% else %}Continuous{% endif %}</td>
+              <td>{{ sched.duration_seconds }}s</td>
+              <td>{{ sched.priority_override|default:sched.notice.priority|title }}</td>
+              <td>
+                <form method="post" action="{% url 'delete_schedule' sched.pk %}" data-confirm="Remove this display schedule?">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      No custom schedules configured. Display screens automatically broadcast all active notices by priority.
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

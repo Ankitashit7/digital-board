@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+
+{% block title %}Student Dashboard | Digital Notice Board{% endblock %}
+
+{% block content %}
+<div class="section-header">
+  <div>
+    <h1 class="section-title">Welcome, {{ user.get_full_name|default:user.username }}</h1>
+    <p style="color: var(--muted); font-size: 0.9rem;">
+      {% if user.department %}Department: <strong>{{ user.department }}</strong>{% else %}All Departments{% endif %}
+      {% if user.roll_no %} &middot; Roll/ID: <strong>{{ user.roll_no }}</strong>{% endif %}
+      &middot; {{ total_active_count }} active notices ({{ my_dept_notice_count }} relevant to your department)
+    </p>
+  </div>
+  <div class="actions-inline">
+    <a href="{% url 'feedback' %}" class="btn btn-secondary">Submit Feedback</a>
+    <a href="{% url 'display_board' %}" class="btn btn-primary" target="_blank" rel="noopener">Live Display Board</a>
+  </div>
+</div>
+
+{% if urgent_alerts %}
+  <div class="ticker-bar">
+    <span class="ticker-label">Urgent Notice</span>
+    <div class="ticker-items">
+      {% for alert in urgent_alerts %}
+        <a href="{% url 'notice_details' alert.pk %}">{{ alert.title }}</a>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}
+
+<form method="get" class="filter-bar">
+  <div>
+    <label for="q">Search Notices</label>
+    <input type="text" id="q" name="q" value="{{ filters.q }}" placeholder="Search by title or keyword..." />
+  </div>
+
+  <div>
+    <label for="department">Department</label>
+    <select id="department" name="department">
+      <option value="">All Departments</option>
+      <option value="all" {% if filters.department == 'all' %}selected{% endif %}>Campus-wide Only</option>
+      {% for dept in departments %}
+        <option value="{{ dept.id }}" {% if filters.department == dept.id|stringformat:"s" %}selected{% endif %}>
+          {{ dept.department_code }} - {{ dept.department_name }}
+        </option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div>
+    <label for="category">Category</label>
+    <select id="category" name="category">
+      <option value="">All Categories</option>
+      {% for val, label in categories %}
+        <option value="{{ val }}" {% if filters.category == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div>
+    <label for="priority">Priority</label>
+    <select id="priority" name="priority">
+      <option value="">All Priorities</option>
+      {% for val, label in priorities %}
+        <option value="{{ val }}" {% if filters.priority == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div class="actions-inline">
+    <button type="submit" class="btn btn-primary">Filter</button>
+    {% if user.department %}
+      <a href="?my_dept=1" class="btn btn-secondary" title="Show only notices for your department and campus-wide">My Dept</a>
+    {% endif %}
+    <a href="{% url 'student_dashboard' %}" class="btn btn-secondary">Reset</a>
+  </div>
+</form>
+
+{% if notices %}
+  <div class="grid-3">
+    {% for notice in notices %}
+      <article class="notice-card priority-{{ notice.priority }}">
+        <div>
+          <div class="notice-meta" style="margin-bottom: 10px;">
+            <span class="badge badge-{{ notice.priority }}">{{ notice.get_priority_display }}</span>
+            <span class="badge badge-dept">
+              {% if notice.department %}{{ notice.department.department_code }}{% else %}ALL DEPTS{% endif %}
+            </span>
+            <span class="badge badge-cat">{{ notice.category }}</span>
+          </div>
+          <h3 class="notice-title">
+            <a href="{% url 'notice_details' notice.pk %}" style="color: inherit;">{{ notice.title }}</a>
+          </h3>
+          <p class="notice-desc">{{ notice.description|truncatewords:28 }}</p>
+        </div>
+
+        <div class="notice-footer">
+          <span>
+            Published {{ notice.publish_date|date:"d M Y" }}
+            {% if notice.expiry_date %}<br />Expires {{ notice.expiry_date|date:"d M Y" }}{% endif %}
+          </span>
+          <div class="actions-inline">
+            {% if notice.attachment %}
+              <a href="{% url 'download_attachment' notice.pk %}" class="btn btn-secondary btn-sm">Download</a>
+            {% endif %}
+            <a href="{% url 'notice_details' notice.pk %}" class="btn btn-primary btn-sm">Details</a>
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state">
+    <p>No active notices match your current search or filter criteria.</p>
+  </div>
+{% endif %}
+{% endblock %}

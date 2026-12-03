@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}User Management | Digital Notice Board{% endblock %}
+
+{% block content %}
+<div class="section-header">
+  <div>
+    <h1 class="section-title">User Account &amp; Role Administration (D1)</h1>
+    <p style="color: var(--muted); font-size: 0.9rem;">
+      Manage student, employee, and administrator accounts stored in the User Database.
+    </p>
+  </div>
+  <a href="{% url 'admin_dashboard' %}" class="btn btn-secondary btn-sm">&larr; Back to Admin Dashboard</a>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Username</th>
+          <th>Full Name</th>
+          <th>Email</th>
+          <th>Roll / ID</th>
+          <th>Department</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td><strong>{{ u.username }}</strong></td>
+            <td>{{ u.get_full_name|default:"—" }}</td>
+            <td>{{ u.email }}</td>
+            <td>{{ u.roll_no|default:"—" }}</td>
+            <td>{% if u.department %}{{ u.department.department_code }}{% else %}—{% endif %}</td>
+            <td>
+              <span class="badge {% if u.is_admin_user %}badge-important{% else %}badge-dept{% endif %}">
+                {{ u.get_role_display }}
+              </span>
+            </td>
+            <td>
+              <span class="badge {% if u.is_active %}badge-active{% else %}badge-expired{% endif %}">
+                {% if u.is_active %}Active{% else %}Inactive{% endif %}
+              </span>
+            </td>
+            <td>
+              {% if u.pk != request.user.pk %}
+                <div class="actions-inline">
+                  <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="user_id" value="{{ u.pk }}" />
+                    <input type="hidden" name="action" value="toggle_role" />
+                    <button type="submit" class="btn btn-secondary btn-sm">Switch Role</button>
+                  </form>
+                  <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="user_id" value="{{ u.pk }}" />
+                    <input type="hidden" name="action" value="toggle_active" />
+                    <button type="submit" class="btn btn-sm {% if u.is_active %}btn-danger{% else %}btn-primary{% endif %}">
+                      {% if u.is_active %}Deactivate{% else %}Activate{% endif %}
+                    </button>
+                  </form>
+                </div>
+              {% else %}
+                <span style="font-size: 0.8rem; color: var(--muted);">Current Admin</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

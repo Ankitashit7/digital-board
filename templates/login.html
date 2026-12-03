@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+
+{% block title %}Login | Digital Notice Board{% endblock %}
+
+{% block content %}
+<div class="card auth-card">
+  <h2 class="section-title" style="margin-bottom: 6px;">Portal Login</h2>
+  <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 20px;">
+    Sign in with your Administrator or Student/Employee credentials.
+  </p>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="alert alert-error" style="margin-bottom: 14px;">
+        <span>{{ form.non_field_errors|striptags }}</span>
+      </div>
+    {% endif %}
+
+    <div class="form-group">
+      <label for="{{ form.username.id_for_label }}">Username</label>
+      {{ form.username }}
+      {% for err in form.username.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+    </div>
+
+    <div class="form-group">
+      <label for="{{ form.password.id_for_label }}">Password</label>
+      {{ form.password }}
+      {% for err in form.password.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+    </div>
+
+    <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 6px;">Login</button>
+  </form>
+
+  <p style="margin-top: 16px; font-size: 0.88rem; text-align: center; color: var(--muted);">
+    New student? <a href="{% url 'register' %}">Create a student account</a>
+  </p>
+
+  <div class="demo-box">
+    <strong>Demo Credentials (Seeded):</strong><br />
+    Admin: <code>admin</code> / <code>Admin@123</code><br />
+    Student: <code>ankita</code> / <code>Student@123</code>
+  </div>
+</div>
+{% endblock %}

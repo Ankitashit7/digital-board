@@ -1,0 +1,72 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Digital Notice Board Management System{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}" />
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="{% url 'home' %}" class="brand">
+        <span class="brand-badge">DNB</span>
+        <span>
+          Digital Notice Board
+          <span class="brand-sub">College Notice &amp; Signage Portal</span>
+        </span>
+      </a>
+
+      <nav class="nav-links">
+        <a href="{% url 'home' %}" class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}">Home</a>
+        <a href="{% url 'display_board' %}" class="nav-link" target="_blank" rel="noopener">Live Display Board</a>
+
+        {% if user.is_authenticated %}
+          {% if user.is_admin_user %}
+            <a href="{% url 'admin_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}">Admin Dashboard</a>
+            <a href="{% url 'add_notice' %}" class="nav-link {% if request.resolver_match.url_name == 'add_notice' %}active{% endif %}">+ Add Notice</a>
+            <a href="{% url 'manage_devices' %}" class="nav-link {% if request.resolver_match.url_name == 'manage_devices' %}active{% endif %}">Devices</a>
+            <a href="{% url 'manage_users' %}" class="nav-link {% if request.resolver_match.url_name == 'manage_users' %}active{% endif %}">Users</a>
+          {% else %}
+            <a href="{% url 'student_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'student_dashboard' %}active{% endif %}">Student Dashboard</a>
+            <a href="{% url 'feedback' %}" class="nav-link {% if request.resolver_match.url_name == 'feedback' %}active{% endif %}">Feedback</a>
+          {% endif %}
+          <span class="nav-user-pill">{{ user.username }} ({{ user.get_role_display }})</span>
+          <a href="{% url 'logout' %}" class="nav-link">Logout</a>
+        {% else %}
+          <a href="{% url 'login' %}" class="nav-link {% if request.resolver_match.url_name == 'login' %}active{% endif %}">Login</a>
+          <a href="{% url 'register' %}" class="nav-link nav-cta">Student Register</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+      {% if messages %}
+        <div class="messages-wrap">
+          {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }} alert-auto-dismiss">
+              <span>{{ message }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>Digital Notice Board Management System (DNBMS) &middot; Django &amp; MySQL</span>
+      <span>Dept. of CSE &middot; Paperless Campus Announcements</span>
+    </div>
+  </footer>
+
+  <script src="{% static 'js/script.js' %}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

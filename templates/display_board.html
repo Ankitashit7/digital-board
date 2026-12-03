@@ -1,0 +1,606 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Digital Notice Board{% if device %} — {{ device.device_name }}{% endif %}</title>
+  <style>
+    :root {
+      --bg: #071327;
+      --panel: #0f2140;
+      --panel-light: #162e57;
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --urgent: #ef4444;
+      --important: #f59e0b;
+      --normal: #10b981;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: radial-gradient(circle at top right, #132a52 0%, #071327 65%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .board-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 26px;
+      background: rgba(9, 21, 43, 0.92);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .college-title {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .crest {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1rem;
+    }
+
+    .college-title h1 {
+      font-size: 1.2rem;
+      letter-spacing: 0.3px;
+    }
+
+    .college-title p {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .clock-box {
+      text-align: right;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 6px 14px;
+      border-radius: 10px;
+    }
+
+    .clock-time { font-size: 1.15rem; font-weight: 700; }
+    .clock-date { font-size: 0.76rem; color: var(--muted); }
+
+    .ctrl-btn, .device-select {
+      background: var(--panel-light);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.84rem;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .ctrl-btn:hover { background: #1e3d73; }
+
+    .ticker-strip {
+      background: linear-gradient(90deg, #991b1b, #dc2626);
+      color: #fff;
+      padding: 9px 26px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-weight: 600;
+      font-size: 0.94rem;
+      overflow: hidden;
+    }
+
+    .ticker-tag {
+      background: #ffffff;
+      color: #991b1b;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .ticker-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .board-main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.75fr 0.85fr;
+      gap: 20px;
+      padding: 22px 26px;
+    }
+
+    .stage-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+      border-top: 6px solid var(--accent);
+    }
+
+    .stage-card.priority-urgent { border-top-color: var(--urgent); }
+    .stage-card.priority-important { border-top-color: var(--important); }
+    .stage-card.priority-normal { border-top-color: var(--normal); }
+
+    .stage-badges {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
+
+    .pill-urgent { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
+    .pill-important { background: rgba(245, 158, 11, 0.22); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.45); }
+    .pill-normal { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45); }
+    .pill-info { background: rgba(59, 130, 246, 0.2); color: #bfdbfe; border: 1px solid rgba(59, 130, 246, 0.35); }
+
+    .stage-title {
+      font-size: 2.05rem;
+      line-height: 1.24;
+      margin-bottom: 16px;
+      color: #ffffff;
+    }
+
+    .stage-body {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .stage-body.has-image {
+      grid-template-columns: 1.2fr 0.8fr;
+    }
+
+    .stage-desc {
+      font-size: 1.15rem;
+      line-height: 1.65;
+      color: #dbeafe;
+      white-space: pre-line;
+    }
+
+    .stage-media img {
+      width: 100%;
+      max-height: 310px;
+      object-fit: contain;
+      border-radius: 12px;
+      background: #061020;
+      border: 1px solid var(--border);
+    }
+
+    .stage-footer {
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 14px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #3b82f6, #60a5fa);
+      transition: width 0.25s linear;
+    }
+
+    .queue-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .queue-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .queue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      max-height: 62vh;
+    }
+
+    .queue-item {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .queue-item.active {
+      background: rgba(59, 130, 246, 0.18);
+      border-color: rgba(96, 165, 250, 0.6);
+    }
+
+    .queue-item-title {
+      font-weight: 600;
+      font-size: 0.95rem;
+      margin-bottom: 4px;
+    }
+
+    .queue-item-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .board-footer {
+      padding: 10px 26px;
+      background: rgba(9, 21, 43, 0.9);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    @media (max-width: 960px) {
+      .board-main { grid-template-columns: 1fr; }
+      .stage-body.has-image { grid-template-columns: 1fr; }
+      .stage-title { font-size: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="board-header">
+    <div class="college-title">
+      <span class="crest">DNB</span>
+      <div>
+        <h1>ABC College of Engineering &mdash; Live Digital Notice Board</h1>
+        <p id="deviceSubtitle">
+          {% if device %}
+            {{ device.device_name }} &middot; {{ device.location }} ({{ device.get_screen_status_display }})
+          {% else %}
+            Central Campus Broadcast Screen
+          {% endif %}
+        </p>
+      </div>
+    </div>
+
+    <div class="header-right">
+      {% if devices %}
+        <select class="device-select" id="deviceSwitcher" aria-label="Select display device">
+          {% for dev in devices %}
+            <option value="{% url 'display_board_device' dev.pk %}" {% if device and dev.pk == device.pk %}selected{% endif %}>
+              {{ dev.device_name }} ({{ dev.location }})
+            </option>
+          {% endfor %}
+        </select>
+      {% endif %}
+      <button type="button" class="ctrl-btn" id="prevBtn">&larr; Prev</button>
+      <button type="button" class="ctrl-btn" id="pauseBtn">Pause</button>
+      <button type="button" class="ctrl-btn" id="nextBtn">Next &rarr;</button>
+      <button type="button" class="ctrl-btn" id="fullscreenBtn">Fullscreen</button>
+      <a href="{% url 'home' %}" class="ctrl-btn">Exit Board</a>
+
+      <div class="clock-box">
+        <div class="clock-time" id="liveTime">--:--:--</div>
+        <div class="clock-date" id="liveDate">Loading date...</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="ticker-strip" id="tickerStrip" {% if not urgent_ticker %}style="display: none;"{% endif %}>
+    <span class="ticker-tag">Urgent Announcement</span>
+    <span class="ticker-text" id="tickerText">
+      {% for u in urgent_ticker %}{{ u.title }}{% if not forloop.last %} &nbsp;&bull;&nbsp; {% endif %}{% endfor %}
+    </span>
+  </div>
+
+  <main class="board-main">
+    <section class="stage-card" id="stageCard">
+      <div>
+        <div class="stage-badges" id="stageBadges"></div>
+        <h2 class="stage-title" id="stageTitle">Loading active notices...</h2>
+        <div class="stage-body" id="stageBody">
+          <p class="stage-desc" id="stageDesc"></p>
+          <div class="stage-media" id="stageMedia"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="stage-footer">
+          <span id="stageMeta">Published: --</span>
+          <span id="stageAttachment"></span>
+          <span id="slideCounter">Notice 0 of 0</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="queue-panel">
+      <div class="queue-header">
+        <strong>Active Notice Queue</strong>
+        <span style="font-size: 0.78rem; color: var(--muted);" id="syncBadge">Auto-sync: 15s</span>
+      </div>
+      <div class="queue-list" id="queueList"></div>
+    </aside>
+  </main>
+
+  <footer class="board-footer">
+    <span>Digital Notice Board Management System &middot; Real-Time Campus Broadcast</span>
+    <span id="lastSynced">Synced just now</span>
+  </footer>
+
+  <script>
+    (function () {
+      const API_URL = "{{ api_url }}";
+      let notices = [];
+      let currentIndex = 0;
+      let isPaused = false;
+      let elapsedMs = 0;
+      const TICK_MS = 250;
+
+      const stageCard = document.getElementById('stageCard');
+      const stageBadges = document.getElementById('stageBadges');
+      const stageTitle = document.getElementById('stageTitle');
+      const stageBody = document.getElementById('stageBody');
+      const stageDesc = document.getElementById('stageDesc');
+      const stageMedia = document.getElementById('stageMedia');
+      const stageMeta = document.getElementById('stageMeta');
+      const stageAttachment = document.getElementById('stageAttachment');
+      const slideCounter = document.getElementById('slideCounter');
+      const progressFill = document.getElementById('progressFill');
+      const queueList = document.getElementById('queueList');
+      const tickerStrip = document.getElementById('tickerStrip');
+      const tickerText = document.getElementById('tickerText');
+      const lastSynced = document.getElementById('lastSynced');
+      const pauseBtn = document.getElementById('pauseBtn');
+
+      function updateClock() {
+        const now = new Date();
+        document.getElementById('liveTime').textContent = now.toLocaleTimeString([], {
+          hour: '2-digit', minute: '2-digit', second: '2-digit'
+        });
+        document.getElementById('liveDate').textContent = now.toLocaleDateString([], {
+          weekday: 'short', day: '2-digit', month: 'short', year: 'numeric'
+        });
+      }
+      updateClock();
+      setInterval(updateClock, 1000);
+
+      function renderQueue() {
+        queueList.innerHTML = '';
+        if (!notices.length) {
+          queueList.innerHTML = '<div style="color: #94a3b8; font-size: 0.9rem;">No active notices scheduled.</div>';
+          return;
+        }
+        notices.forEach(function (n, idx) {
+          const item = document.createElement('div');
+          item.className = 'queue-item' + (idx === currentIndex ? ' active' : '');
+          const titleEl = document.createElement('div');
+          titleEl.className = 'queue-item-title';
+          titleEl.textContent = n.title;
+
+          const metaEl = document.createElement('div');
+          metaEl.className = 'queue-item-meta';
+          metaEl.innerHTML = '<span>' + n.priority_label + ' &middot; ' + n.department_code + '</span><span>' + n.duration_seconds + 's</span>';
+
+          item.appendChild(titleEl);
+          item.appendChild(metaEl);
+          item.addEventListener('click', function () {
+            currentIndex = idx;
+            elapsedMs = 0;
+            renderStage();
+          });
+          queueList.appendChild(item);
+        });
+      }
+
+      function renderStage() {
+        if (!notices.length) {
+          stageCard.className = 'stage-card';
+          stageBadges.innerHTML = '<span class="pill pill-info">Standby</span>';
+          stageTitle.textContent = 'No Active Notices Available';
+          stageBody.className = 'stage-body';
+          stageDesc.textContent = 'New notices published by the college administrator will appear here automatically.';
+          stageMedia.innerHTML = '';
+          stageMeta.textContent = 'Waiting for notices...';
+          stageAttachment.textContent = '';
+          slideCounter.textContent = '0 of 0';
+          progressFill.style.width = '0%';
+          renderQueue();
+          return;
+        }
+
+        if (currentIndex >= notices.length) currentIndex = 0;
+        if (currentIndex < 0) currentIndex = notices.length - 1;
+
+        const n = notices[currentIndex];
+        stageCard.className = 'stage-card priority-' + n.priority;
+        stageBadges.innerHTML = '';
+
+        const pPill = document.createElement('span');
+        pPill.className = 'pill pill-' + n.priority;
+        pPill.textContent = n.priority_label.toUpperCase();
+        stageBadges.appendChild(pPill);
+
+        const dPill = document.createElement('span');
+        dPill.className = 'pill pill-info';
+        dPill.textContent = n.department;
+        stageBadges.appendChild(dPill);
+
+        const cPill = document.createElement('span');
+        cPill.className = 'pill pill-info';
+        cPill.textContent = n.category;
+        stageBadges.appendChild(cPill);
+
+        stageTitle.textContent = n.title;
+        stageDesc.textContent = n.description;
+
+        stageMedia.innerHTML = '';
+        if (n.attachment_url && n.attachment_is_image) {
+          stageBody.className = 'stage-body has-image';
+          const img = document.createElement('img');
+          img.src = n.attachment_url;
+          img.alt = n.title;
+          stageMedia.appendChild(img);
+        } else {
+          stageBody.className = 'stage-body';
+        }
+
+        stageMeta.textContent = 'Published: ' + n.publish_date + '  |  Expires: ' + n.expiry_date;
+        stageAttachment.innerHTML = '';
+        if (n.attachment_url) {
+          const link = document.createElement('a');
+          link.href = n.attachment_url;
+          link.target = '_blank';
+          link.style.color = '#93c5fd';
+          link.textContent = 'Attachment: ' + n.attachment_filename;
+          stageAttachment.appendChild(link);
+        }
+        slideCounter.textContent = 'Notice ' + (currentIndex + 1) + ' of ' + notices.length;
+        renderQueue();
+      }
+
+      function updateTicker() {
+        const urgents = notices.filter(function (n) { return n.priority === 'urgent'; });
+        if (urgents.length) {
+          tickerStrip.style.display = 'flex';
+          tickerText.textContent = urgents.map(function (u) { return u.title; }).join('   •   ');
+        } else {
+          tickerStrip.style.display = 'none';
+        }
+      }
+
+      async function fetchNotices() {
+        try {
+          const resp = await fetch(API_URL, { headers: { 'Accept': 'application/json' } });
+          if (!resp.ok) return;
+          const data = await resp.json();
+          const prevId = notices[currentIndex] ? notices[currentIndex].id : null;
+          notices = data.notices || [];
+          if (prevId !== null) {
+            const foundIdx = notices.findIndex(function (n) { return n.id === prevId; });
+            currentIndex = foundIdx >= 0 ? foundIdx : 0;
+          }
+          updateTicker();
+          renderStage();
+          lastSynced.textContent = 'Last synced: ' + new Date().toLocaleTimeString();
+        } catch (err) {
+          lastSynced.textContent = 'Sync retrying...';
+        }
+      }
+
+      setInterval(function () {
+        if (isPaused || notices.length === 0) return;
+        const durationMs = Math.max(3, notices[currentIndex].duration_seconds || 8) * 1000;
+        elapsedMs += TICK_MS;
+        const pct = Math.min(100, (elapsedMs / durationMs) * 100);
+        progressFill.style.width = pct + '%';
+        if (elapsedMs >= durationMs) {
+          elapsedMs = 0;
+          currentIndex = (currentIndex + 1) % notices.length;
+          renderStage();
+        }
+      }, TICK_MS);
+
+      document.getElementById('nextBtn').addEventListener('click', function () {
+        if (!notices.length) return;
+        elapsedMs = 0;
+        currentIndex = (currentIndex + 1) % notices.length;
+        renderStage();
+      });
+
+      document.getElementById('prevBtn').addEventListener('click', function () {
+        if (!notices.length) return;
+        elapsedMs = 0;
+        currentIndex = (currentIndex - 1 + notices.length) % notices.length;
+        renderStage();
+      });
+
+      pauseBtn.addEventListener('click', function () {
+        isPaused = !isPaused;
+        pauseBtn.textContent = isPaused ? 'Resume' : 'Pause';
+      });
+
+      document.getElementById('fullscreenBtn').addEventListener('click', function () {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(function () {});
+        } else {
+          document.exitFullscreen().catch(function () {});
+        }
+      });
+
+      const switcher = document.getElementById('deviceSwitcher');
+      if (switcher) {
+        switcher.addEventListener('change', function () {
+          window.location.href = switcher.value;
+        });
+      }
+
+      fetchNotices();
+      setInterval(fetchNotices, 15000);
+    })();
+  </script>
+</body>
+</html>

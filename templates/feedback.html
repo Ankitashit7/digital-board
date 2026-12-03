@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block title %}Feedback | Digital Notice Board{% endblock %}
+
+{% block content %}
+<div class="grid-2" style="align-items: start;">
+  {% if not is_admin_view %}
+    <div class="card">
+      <h2 class="section-title" style="margin-bottom: 6px;">Submit Notice Feedback</h2>
+      <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 18px;">
+        Report issues, ask questions, or share feedback on published notices.
+      </p>
+
+      <form method="post">
+        {% csrf_token %}
+        <div class="form-group">
+          <label for="{{ form.notice.id_for_label }}">Related Notice</label>
+          {{ form.notice }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.rating.id_for_label }}">Rating</label>
+          {{ form.rating }}
+        </div>
+        <div class="form-group">
+          <label for="{{ form.comments.id_for_label }}">Comments</label>
+          {{ form.comments }}
+          {% for err in form.comments.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Submit Feedback</button>
+      </form>
+    </div>
+  {% endif %}
+
+  <div class="card" {% if is_admin_view %}style="grid-column: 1 / -1;"{% endif %}>
+    <h2 class="section-title" style="margin-bottom: 14px;">
+      {% if is_admin_view %}All Submitted Feedback (D4){% else %}Your Submitted Feedback{% endif %}
+    </h2>
+    {% if feedbacks %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              {% if is_admin_view %}<th>User</th>{% endif %}
+              <th>Notice</th>
+              <th>Rating</th>
+              <th>Comments</th>
+              <th>Submitted On</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for fb in feedbacks %}
+              <tr>
+                {% if is_admin_view %}<td>{{ fb.user.username }}</td>{% endif %}
+                <td>
+                  {% if fb.notice %}
+                    <a href="{% url 'notice_details' fb.notice.pk %}">{{ fb.notice.title }}</a>
+                  {% else %}
+                    General Portal Feedback
+                  {% endif %}
+                </td>
+                <td>{{ fb.rating }}/5</td>
+                <td>{{ fb.comments }}</td>
+                <td>{{ fb.submission_date|date:"d M Y, h:i A" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">No feedback records found yet.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
